@@ -1,6 +1,7 @@
 #include <cstdint>
+#include <string>
 
-enum class Color : int
+enum class PieceColor : int
 {
     White = 0,
     Black = 1,
@@ -26,19 +27,19 @@ class Board
 
     void print() const;
     char piece_at(int col, int row) const;
-    Color color_at(int col, int row) const;
-    Color color_at(uint64_t mask) const;
+    PieceColor color_at(int col, int row) const;
+    PieceColor color_at(uint64_t mask) const;
     void move(int fcol, int frow, int tcol, int trow);
 
     uint64_t moves(int col, int row) const;
-    uint64_t pawn_moves(int col, int row, Color color) const;
-    uint64_t rook_moves(int col, int row, Color color) const;
-    uint64_t knight_moves(int col, int row, Color color) const;
-    uint64_t bishop_moves(int col, int row, Color color) const;
-    uint64_t queen_moves(int col, int row, Color color) const;
-    uint64_t king_moves(int col, int row, Color color) const;
+    uint64_t pawn_moves(int col, int row, PieceColor color) const;
+    uint64_t rook_moves(int col, int row, PieceColor color) const;
+    uint64_t knight_moves(int col, int row, PieceColor color) const;
+    uint64_t bishop_moves(int col, int row, PieceColor color) const;
+    uint64_t queen_moves(int col, int row, PieceColor color) const;
+    uint64_t king_moves(int col, int row, PieceColor color) const;
 
-    uint64_t pieces_mask(Color color) const;
+    uint64_t pieces_mask(PieceColor color) const;
     uint64_t all_pieces_mask() const;
     uint64_t black_pieces_mask() const;
     uint64_t white_pieces_mask() const;
@@ -64,3 +65,12 @@ class Board
     static const uint64_t WHITE_QUEEN = 0x0000000000000008;
     static const uint64_t WHITE_KING = 0x0000000000000010;
 };
+
+void print_bitboard(uint64_t bb, const std::string& title = "");
+
+uint64_t pos_mask(int col, int row);
+uint64_t col_mask(int col);
+uint64_t row_mask(int row);
+
+PieceColor toggle_color(PieceColor color);
+PieceColor bitboard_color(int i);

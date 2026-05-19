@@ -1,95 +1,109 @@
 #include <cstdint>
-#include <iostream>
-#include <string>
+#include <raylib.h>
 
 #include "board.hpp"
 
-void print_bitboard(uint64_t bb)
+constexpr int SQ = 80;
+constexpr int BOARD_PX = SQ * 8;
+
+void draw_board(
+    const Board& board, int selected_col, int selected_row, uint64_t moves, uint64_t attacks)
 {
-    for (int row = 7; row >= 0; --row)
+    const Color light_sq = {240, 217, 181, 255};
+    const Color dark_sq = {181, 136, 99, 255};
+    const Color move_sq = {66, 227, 255, 128};
+    const Color attack_sq = {255, 79, 57, 128};
+
+    for (int row = 0; row < 8; ++row)
     {
         for (int col = 0; col < 8; ++col)
         {
-            const uint64_t mask = uint64_t{1} << (8 * row + col);
-            std::cout << ((bb & mask) ? " 1 " : " . ");
+            int x = col * SQ;
+            int y = (7 - row) * SQ;
+
+            bool light = (col + row) % 2 != 0;
+            DrawRectangle(x, y, SQ, SQ, light ? light_sq : dark_sq);
+
+            if (col == selected_col && row == selected_row)
+                DrawRectangle(x, y, SQ, SQ, Fade(YELLOW, 0.4f));
+
+            uint64_t bit = uint64_t{1} << (8 * row + col);
+
+            if (moves & bit)
+                DrawRectangle(x, y, SQ, SQ, move_sq);
+
+            if (attacks & bit)
+                DrawRectangle(x, y, SQ, SQ, attack_sq);
+
+            char c = board.piece_at(col, row);
+            if (c == ' ')
+                continue;
+
+            bool is_white = c >= 'A' && c <= 'Z';
+            Color text_color = is_white ? RAYWHITE : BLACK;
+            int font_size = SQ * 2 / 3;
+            char buf[2] = {c, '\0'};
+            int text_w = MeasureText(buf, font_size);
+            DrawText(buf, x + (SQ - text_w) / 2, y + (SQ - font_size) / 2, font_size, text_color);
         }
-        std::cout << '\n';
     }
-}
-
-bool parse_square(const std::string& s, int& col, int& row)
-{
-    if (s.size() != 2)
-        return false;
-
-    if (s[0] < 'a' || s[0] > 'h')
-        return false;
-
-    if (s[1] < '1' || s[1] > '8')
-        return false;
-
-    col = s[0] - 'a';
-    row = s[1] - '1';
-
-    return true;
-}
-
-void redraw(const Board& board)
-{
-    std::cout << "\033[2J\033[H";
-    board.print();
 }
 
 int main()
 {
+    InitWindow(BOARD_PX, BOARD_PX, "chess");
+    SetTargetFPS(60);
+
     Board board;
-    redraw(board);
+    int selected_col = -1;
+    int selected_row = -1;
+    uint64_t available = 0ULL;
+    uint64_t moves = 0ULL;
+    uint64_t attacks = 0ULL;
 
-    std::string first, second;
-    while (std::cout << "> " && std::cin >> first)
+    while (!WindowShouldClose())
     {
-        if (first == "q" || first == "quit")
-            break;
-
-        int fcol, frow, tcol, trow;
-        if (!parse_square(first, fcol, frow))
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
-            std::cout << "bad input (try: e2 e4 or q)\n";
-            continue;
-        }
+            int mx = GetMouseX();
+            int my = GetMouseY();
 
-        uint64_t available = board.moves(fcol, frow);
-        if (available == 0ULL)
-        {
-            std::cout << "no moves available\n";
-            continue;
-        }
-        print_bitboard(available);
-
-        while (true)
-        {
-            std::cout << "to> ";
-            if (!(std::cin >> second))
-                return 0;
-
-            if (!parse_square(second, tcol, trow))
+            if (mx >= 0 && mx < BOARD_PX && my >= 0 && my < BOARD_PX)
             {
-                std::cout << "bad input\n";
-                continue;
-            }
+                int col = mx / SQ;
+                int row = 7 - my / SQ;
+                uint64_t target_bit = uint64_t{1} << (8 * row + col);
 
-            uint64_t target = uint64_t{1} << (8 * trow + tcol);
-            if (!(target & available))
-            {
-                std::cout << "illegal move\n";
-                continue;
-            }
+                if (selected_col >= 0 && (available & target_bit))
+                {
+                    board.move(selected_col, selected_row, col, row);
+                    selected_col = -1;
+                    selected_row = -1;
+                    available = 0ULL;
+                    moves = 0ULL;
+                    attacks = 0ULL;
+                }
+                else if (board.piece_at(col, row) != ' ')
+                {
+                    selected_col = col;
+                    selected_row = row;
 
-            break;
+                    PieceColor selected_color = board.color_at(col, row);
+                    PieceColor opponent_color = toggle_color(selected_color);
+
+                    available = board.moves(col, row);
+                    attacks = available & board.pieces_mask(opponent_color);
+                    moves = available ^ attacks;
+                }
+            }
         }
 
-        board.move(fcol, frow, tcol, trow);
-        redraw(board);
+        BeginDrawing();
+        ClearBackground(BLACK);
+        draw_board(board, selected_col, selected_row, moves, attacks);
+        EndDrawing();
     }
+
+    CloseWindow();
     return 0;
 }

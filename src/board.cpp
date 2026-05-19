@@ -4,7 +4,7 @@
 #include <iostream>
 #include <sys/types.h>
 
-void print_bitboard(uint64_t bb, const std::string& title = "")
+void print_bitboard(uint64_t bb, const std::string& title)
 {
     std::cout << title << std::endl;
 
@@ -34,16 +34,15 @@ uint64_t row_mask(int row)
     return 0xFFULL << (8 * row);
 }
 
-Color toggle_color(Color color)
+PieceColor toggle_color(PieceColor color)
 {
-    return color == Color::White ? Color::Black : Color::White;
+    return color == PieceColor::White ? PieceColor::Black : PieceColor::White;
 }
 
-Color bitboard_color(int i)
+PieceColor bitboard_color(int i)
 {
-    return static_cast<Color>(i / 6);
+    return static_cast<PieceColor>(i / 6);
 }
-
 Board::Board()
     : m_bitboards{
           WHITE_PAWNS, WHITE_ROOKS, WHITE_KNIGHTS, WHITE_BISHOPS, WHITE_QUEEN, WHITE_KING,
@@ -66,12 +65,12 @@ char Board::piece_at(int col, int row) const
     return ' ';
 }
 
-Color Board::color_at(int col, int row) const
+PieceColor Board::color_at(int col, int row) const
 {
     return color_at(pos_mask(col, row));
 }
 
-Color Board::color_at(uint64_t mask) const
+PieceColor Board::color_at(uint64_t mask) const
 {
     for (int i = 0; i < 12; i++)
     {
@@ -79,7 +78,7 @@ Color Board::color_at(uint64_t mask) const
             return bitboard_color(i);
     }
 
-    return Color::White;
+    return PieceColor::White;
 }
 
 uint64_t Board::line(int col, int row, Direction direction) const
@@ -173,7 +172,7 @@ uint64_t Board::moves(int col, int row) const
         if (!(mask & m_bitboards[i]))
             continue;
 
-        Color color = bitboard_color(i);
+        PieceColor color = bitboard_color(i);
 
         switch (i % 6)
         {
@@ -195,9 +194,9 @@ uint64_t Board::moves(int col, int row) const
     return 0ULL;
 }
 
-uint64_t Board::pawn_moves(int col, int row, Color color) const
+uint64_t Board::pawn_moves(int col, int row, PieceColor color) const
 {
-    bool is_white = color == Color::White;
+    bool is_white = color == PieceColor::White;
 
     uint64_t origin_mask = pos_mask(col, row);
     uint64_t empty_mask = ~all_pieces_mask();
@@ -222,7 +221,7 @@ uint64_t Board::pawn_moves(int col, int row, Color color) const
     return moves_mask;
 }
 
-uint64_t Board::rook_moves(int col, int row, Color color) const
+uint64_t Board::rook_moves(int col, int row, PieceColor color) const
 {
     uint64_t moves_mask = 0ULL;
 
@@ -236,7 +235,7 @@ uint64_t Board::rook_moves(int col, int row, Color color) const
     return moves_mask;
 }
 
-uint64_t Board::knight_moves(int col, int row, Color color) const
+uint64_t Board::knight_moves(int col, int row, PieceColor color) const
 {
     uint64_t moves_mask = 0ULL;
     uint64_t origin_mask = pos_mask(col, row);
@@ -260,7 +259,7 @@ uint64_t Board::knight_moves(int col, int row, Color color) const
     return moves_mask;
 }
 
-uint64_t Board::bishop_moves(int col, int row, Color color) const
+uint64_t Board::bishop_moves(int col, int row, PieceColor color) const
 {
     uint64_t moves_mask = 0ULL;
 
@@ -274,7 +273,7 @@ uint64_t Board::bishop_moves(int col, int row, Color color) const
     return moves_mask;
 }
 
-uint64_t Board::queen_moves(int col, int row, Color color) const
+uint64_t Board::queen_moves(int col, int row, PieceColor color) const
 {
     uint64_t moves_mask = 0ULL;
 
@@ -292,7 +291,7 @@ uint64_t Board::queen_moves(int col, int row, Color color) const
     return moves_mask;
 }
 
-uint64_t Board::king_moves(int col, int row, Color color) const
+uint64_t Board::king_moves(int col, int row, PieceColor color) const
 {
     uint64_t moves_mask = 0ULL;
     uint64_t origin_mask = pos_mask(col, row);
@@ -314,9 +313,9 @@ uint64_t Board::king_moves(int col, int row, Color color) const
     return moves_mask;
 }
 
-uint64_t Board::pieces_mask(Color color) const
+uint64_t Board::pieces_mask(PieceColor color) const
 {
-    int start_i = color == Color::Black ? 6 : 0;
+    int start_i = color == PieceColor::Black ? 6 : 0;
     uint64_t mask = 0ULL;
 
     for (int i = start_i; i < start_i + 6; i++)
@@ -331,12 +330,12 @@ uint64_t Board::all_pieces_mask() const
 
 uint64_t Board::black_pieces_mask() const
 {
-    return pieces_mask(Color::Black);
+    return pieces_mask(PieceColor::Black);
 }
 
 uint64_t Board::white_pieces_mask() const
 {
-    return pieces_mask(Color::White);
+    return pieces_mask(PieceColor::White);
 }
 
 void Board::print() const
