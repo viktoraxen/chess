@@ -72,11 +72,14 @@ int main()
             {
                 int col = mx / SQ;
                 int row = 7 - my / SQ;
-                uint64_t target_bit = uint64_t{1} << (8 * row + col);
+                uint64_t target_mask = pos_mask(col, row);
+                uint64_t selected_mask = pos_mask(selected_col, selected_row);
 
-                if (selected_col >= 0 && (available & target_bit))
+                if (selected_mask & target_mask || available & target_mask)
                 {
-                    board.move(selected_col, selected_row, col, row);
+                    if (available & target_mask)
+                        board.move(selected_col, selected_row, col, row);
+
                     selected_col = -1;
                     selected_row = -1;
                     available = 0ULL;

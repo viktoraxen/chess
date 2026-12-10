@@ -21,16 +21,25 @@ void print_bitboard(uint64_t bb, const std::string& title)
 
 uint64_t pos_mask(int col, int row)
 {
+    if (col < 0 || row < 0)
+        return 0ULL;
+
     return 1ULL << (8 * row + col);
 }
 
 uint64_t col_mask(int col)
 {
+    if (col < 0)
+        return 0ULL;
+
     return 0x0101010101010101ULL << col;
 }
 
 uint64_t row_mask(int row)
 {
+    if (row < 0)
+        return 0ULL;
+
     return 0xFFULL << (8 * row);
 }
 
